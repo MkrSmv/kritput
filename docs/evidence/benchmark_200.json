@@ -1,0 +1,23 @@
+{
+  "browser": "Chromium 159 (Linux x86_64)",
+  "network": "200 работ (bench/gen.js, seed 7)",
+  "cpm_only_ms": {
+    "median": 0.3,
+    "p95": 0.5,
+    "max": 0.7,
+    "runs": 100
+  },
+  "ui_full_cycle_ms": {
+    "median": 66.8,
+    "p95": 81.1,
+    "max": 89.3,
+    "runs": 20,
+    "note": "клик «Рассчитать» → цепочка критического пути, таблица результатов и диаграмма Гантта отрисованы (2 кадра)"
+  },
+  "rendered": {
+    "table_rows": 200,
+    "gantt_bars": 200
+  },
+  "criterion_K4": "≤ 200 мс",
+  "passed": true
+}

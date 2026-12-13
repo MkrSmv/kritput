@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fbfcfa">
+  <meta name="description" content="Критический путь, диаграмма Гантта и матрица рисков P×I в нотации курса «Delivery-процесс в IT». Работает в браузере, данные никуда не отправляются.">
+  <title>КритПуть — критический путь, Гантт и риски</title>
+  <link rel="preload" href="fonts/GolosText-subset.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Перейти к содержимому</a>
+
+  <header class="masthead">
+    <div class="masthead-inner">
+      <h1 class="wordmark" translate="no">
+        <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+          <circle cx="4" cy="20" r="3" fill="#1d2522"/><circle cx="13" cy="8" r="3" fill="#dc3c3d"/><circle cx="22" cy="18" r="3" fill="#dc3c3d"/>
+          <path d="M4 20 L13 8 L22 18" fill="none" stroke="#dc3c3d" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        КритПуть
+      </h1>
+      <p class="tagline">Сетевой график по методу критического пути, диаграмма Гантта и ранги рисков P×I — в нотации курса «Delivery-процесс в IT».</p>
+      <nav class="steps" role="tablist" aria-label="Разделы">
+        <div class="group">
+          <button role="tab" class="tab" id="t-network" data-tab="network" aria-controls="tab-network" aria-selected="true"><span class="n">1</span>Сеть работ</button>
+          <button role="tab" class="tab" id="t-cpm" data-tab="cpm" aria-controls="tab-cpm" aria-selected="false" tabindex="-1"><span class="n">2</span>Критический путь</button>
+          <button role="tab" class="tab" id="t-gantt" data-tab="gantt" aria-controls="tab-gantt" aria-selected="false" tabindex="-1"><span class="n">3</span>Гантт</button>
+        </div>
+        <div class="group">
+          <button role="tab" class="tab" id="t-risks" data-tab="risks" aria-controls="tab-risks" aria-selected="false" tabindex="-1">Риски P×I</button>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <!-- 1. Сеть работ -->
+    <section class="panel" id="tab-network" role="tabpanel" aria-labelledby="t-network">
+      <h2>Сеть работ</h2>
+      <p class="lede">Укажите работы, их длительность в днях и предшественников — коды через запятую. Связь «окончание–начало», старт проекта — день&nbsp;1, как на слайдах лекции&nbsp;8.</p>
+      <div class="toolbar">
+        <label class="field">Загрузить пример
+          <select id="exampleSelect" name="example">
+            <option value="">Выберите пример…</option>
+          </select>
+        </label>
+        <label class="field">Дата начала проекта
+          <input type="date" id="startDate" name="startDate" autocomplete="off">
+        </label>
+        <span class="spacer"></span>
+        <label class="btn file">Импортировать CSV<input type="file" id="importTasks" name="importTasks" accept=".csv,text/csv,text/plain"></label>
+        <button class="btn" id="exportTasks" type="button">Скачать сеть (CSV)</button>
+      </div>
+      <div class="sheet">
+        <table class="grid" id="taskTable">
+          <thead><tr><th class="num">№</th><th>Код</th><th>Работа</th><th class="c-dur">Длительность, дн.</th><th>Предшественники</th><th><span hidden>Удалить</span></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="toolbar">
+        <button class="btn" id="addTask" type="button">Добавить работу</button>
+        <button class="btn quiet" id="clearTasks" type="button">Очистить таблицу</button>
+        <span class="count" id="taskCount" aria-live="polite"></span>
+        <span class="spacer"></span>
+        <button class="btn primary" id="calc" type="button">Рассчитать критический путь</button>
+      </div>
+      <div id="taskErrors" class="errors" role="alert" hidden></div>
+      <p class="hint">Формат CSV: <code>id;name;duration;predecessors</code>. Разделитель — точка с запятой, запятая или табуляция; заголовки можно писать по-русски.</p>
+    </section>
+
+    <!-- 2. Критический путь -->
+    <section class="panel" id="tab-cpm" role="tabpanel" aria-labelledby="t-cpm" hidden>
+      <div id="cpmEmpty" class="empty">
+        <h2>Критический путь ещё не рассчитан</h2>
+        <p>Введите работы на вкладке «Сеть работ» или загрузите пример из лекции и нажмите «Рассчитать критический путь».</p>
+        <button class="btn" type="button" data-goto="network">Перейти к сети работ</button>
+      </div>
+      <div id="cpmResult" hidden>
+        <div class="cp-head">
+          <h2>Критический путь — <span class="len" id="cpLength"></span></h2>
+          <span class="meta" id="cpMeta"></span>
+        </div>
+        <div class="chain paper-grid" id="cpChain" role="img"></div>
+        <ol id="cpPaths" class="chain-caption" aria-label="Критические пути"></ol>
+
+        <div class="after-chain">
+          <div class="toolbar">
+            <h3 class="section-title" style="margin:0">Расчёт по всем работам</h3>
+            <span class="spacer"></span>
+            <span class="count" id="calcTime"></span>
+            <button class="btn" id="exportCPM" type="button">Скачать расчёт (CSV)</button>
+          </div>
+          <div class="sheet">
+            <table class="grid result" id="cpmTable">
+              <thead><tr>
+                <th>Код</th><th>Работа</th><th class="num">Длит.</th><th>Предш.</th>
+                <th class="num"><abbr title="Ранний старт">ES</abbr></th><th class="num"><abbr title="Ранний финиш">EF</abbr></th>
+                <th class="num"><abbr title="Поздний старт">LS</abbr></th><th class="num"><abbr title="Поздний финиш">LF</abbr></th>
+                <th class="num"><abbr title="Общий резерв">TF</abbr></th><th class="num"><abbr title="Свободный резерв">FF</abbr></th><th>Даты</th>
+              </tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <details class="formula">
+            <summary>Как считается</summary>
+            <ul>
+              <li>Старт проекта — день 1 (соглашение L8 сл.24). <b>EF = ES + d − 1</b>; ES последующей работы = max(EF предшествующих) + 1.</li>
+              <li>Обратный проход: <b>LF = min(LS последующих) − 1</b>; LS = LF − d + 1.</li>
+              <li>Общий резерв <b>TF = LS − ES = LF − EF</b> — на сколько можно задержать работу, не сдвигая проект.</li>
+              <li>Свободный резерв <b>FF = min(ES последующих) − EF − 1</b> — на сколько можно задержать работу, не сдвигая раннее начало следующих (L8 сл.27).</li>
+              <li>Работа критическая, если TF = 0. Критический путь — цепочка критических работ от начала до конца; их может быть несколько.</li>
+              <li>Формула «TF = LF − LS» на L8 сл.27 противоречит определению на том же слайде; здесь считается по определению, как в примере L8 сл.24.</li>
+            </ul>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Гантт -->
+    <section class="panel" id="tab-gantt" role="tabpanel" aria-labelledby="t-gantt" hidden>
+      <div id="ganttEmpty" class="empty">
+        <h2>Диаграммы пока нет</h2>
+        <p>Диаграмма Гантта строится по рассчитанной сети работ.</p>
+        <button class="btn" type="button" data-goto="network">Перейти к сети работ</button>
+      </div>
+      <div id="ganttBox" hidden>
+        <div class="toolbar">
+          <div><h2 style="margin:0">Диаграмма Гантта</h2><p class="lede" id="ganttSub" style="margin:2px 0 0"></p></div>
+          <span class="spacer"></span>
+          <button class="btn" id="exportGantt" type="button">Скачать диаграмму (PNG)</button>
+        </div>
+        <div class="figure" id="ganttSvg"></div>
+        <ul class="legend">
+          <li><span class="sw crit" aria-hidden="true"></span>Критическая работа (TF = 0) — опаздывать нельзя</li>
+          <li><span class="sw norm" aria-hidden="true"></span>Работа с резервом</li>
+          <li><span class="sw slack" aria-hidden="true"></span>Общий резерв TF</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 4. Риски -->
+    <section class="panel" id="tab-risks" role="tabpanel" aria-labelledby="t-risks" hidden>
+      <h2>Риски: качественная оценка P×I</h2>
+      <p class="lede">Вероятность P: 1 — меньше 10%, 3 — около 50%, 5 — больше 90%. Влияние I: 1 — незначительное, 3 — заметное, 5 — срыв цели. Влияние берите по худшему показателю — срок, бюджет или содержание (L8&nbsp;сл.51).</p>
+      <div class="toolbar">
+        <label class="field">Загрузить пример
+          <select id="riskExampleSelect" name="riskExample"><option value="">Выберите пример…</option></select>
+        </label>
+        <span class="spacer"></span>
+        <label class="btn file">Импортировать CSV<input type="file" id="importRisks" name="importRisks" accept=".csv,text/csv,text/plain"></label>
+      </div>
+      <div class="sheet">
+        <table class="grid" id="riskTable">
+          <thead><tr><th class="num">№</th><th>Код</th><th>Риск</th><th class="c-pi"><abbr title="Вероятность, 1–5">P</abbr></th><th class="c-pi"><abbr title="Влияние, 1–5">I</abbr></th><th class="c-own">Владелец</th><th><span hidden>Удалить</span></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="toolbar">
+        <button class="btn" id="addRisk" type="button">Добавить риск</button>
+        <button class="btn quiet" id="clearRisks" type="button">Очистить таблицу</button>
+        <span class="spacer"></span>
+        <button class="btn primary" id="rankRisks" type="button">Ранжировать риски</button>
+      </div>
+      <div id="riskErrors" class="errors" role="alert" hidden></div>
+      <p class="hint">Формат CSV: <code>id;name;p;i;owner</code>.</p>
+
+      <div id="riskResult" hidden>
+        <div class="toolbar">
+          <h3 class="section-title" style="margin:0">Ранги R = P × I</h3>
+          <span class="spacer"></span>
+          <button class="btn" id="exportRisks" type="button">Скачать ранги (CSV)</button>
+          <button class="btn" id="exportMatrix" type="button">Скачать матрицу 5×5 (PNG)</button>
+          <button class="btn" id="exportMap3" type="button">Скачать карту 3×3 (PNG)</button>
+        </div>
+        <div class="sheet">
+          <table class="grid result" id="rankTable">
+            <thead><tr><th class="num">Место</th><th>Код</th><th>Риск</th><th class="num">P</th><th class="num">I</th><th class="num">R</th><th>Зона</th><th>Владелец</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="errors" id="ownerWarn" role="status" hidden></p>
+        <div class="matrices">
+          <figure style="margin:0"><div class="figure" id="matrixSvg"></div></figure>
+          <figure style="margin:0"><div class="figure" id="map3Svg"></div></figure>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toastText"></span><button class="btn" id="toastUndo" type="button">Вернуть</button></div>
+
+  <footer class="foot">КритПуть 1.0 — учебный проект курса «Delivery-процесс в IT: основы управления проектом». Расчёт выполняется в браузере, данные никуда не отправляются.</footer>
+
+  <script src="js/core.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/examples.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

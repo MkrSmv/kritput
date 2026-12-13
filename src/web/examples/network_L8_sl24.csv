@@ -1,0 +1,5 @@
+﻿id;name;duration;predecessors
+A;Работа A;5;
+B;Работа B;5;A
+C;Работа C;10;A
+D;Работа D;15;B,C

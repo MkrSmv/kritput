@@ -1,0 +1,11 @@
+﻿id;name;duration;predecessors
+A;Работа A;3;
+B;Работа B;2;A
+C;Работа C;2;A
+D;Работа D;5;A
+E;Работа E;4;B
+F;Работа F;3;C
+H;Работа H;1;E
+I;Работа I;2;F
+G;Работа G;2;C,D,E,I
+J;Работа J;2;G,H,I
